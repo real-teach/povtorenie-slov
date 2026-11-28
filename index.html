@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的词汇 — Китайский словарь</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Arial,"Microsoft YaHei",sans-serif;
+background:#f6f2fb;
+color:#302b3d;
+}
+header{
+background:linear-gradient(135deg,#7654a6,#a78bd0);
+color:white;
+text-align:center;
+padding:30px 15px;
+}
+header h1{margin:0;font-size:30px}
+header p{margin:9px 0 0}
+nav{
+position:sticky;
+top:0;
+z-index:10;
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:8px;
+padding:12px;
+background:#fff;
+box-shadow:0 3px 12px #0001;
+}
+nav button,.btn{
+border:0;
+border-radius:20px;
+padding:10px 17px;
+background:#eee6f8;
+color:#65458e;
+font-weight:bold;
+cursor:pointer;
+}
+nav button:hover,.btn:hover{background:#dfd0f1}
+nav button.active{background:#7654a6;color:white}
+main{max-width:1050px;margin:25px auto;padding:0 15px}
+.section{display:none}
+.section.active{display:block}
+h2{color:#7654a6;margin-top:0}
+.card-panel,.exercise,.stats{
+background:white;
+border-radius:20px;
+padding:22px;
+margin-bottom:20px;
+box-shadow:0 5px 18px #4c32620d;
+}
+.flashcard{
+width:100%;
+max-width:540px;
+min-height:260px;
+margin:20px auto;
+perspective:1000px;
+cursor:pointer;
+}
+.card-inner{
+position:relative;
+width:100%;
+min-height:260px;
+transition:transform .55s;
+transform-style:preserve-3d;
+}
+.flashcard.flipped .card-inner{transform:rotateY(180deg)}
+.card-face{
+position:absolute;
+inset:0;
+min-height:260px;
+border-radius:22px;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+backface-visibility:hidden;
+box-shadow:0 7px 22px #00000012;
+padding:25px;
+}
+.front{
+background:linear-gradient(135deg,#fff,#eee5fa);
+color:#694794;
+}
+.back{
+background:linear-gradient(135deg,#7654a6,#a78bd0);
+color:white;
+transform:rotateY(180deg);
+}
+.hanzi{font-size:52px;font-weight:bold}
+.pinyin{font-size:24px;margin-bottom:12px}
+.translation{font-size:21px;text-align:center}
+.card-hint{font-size:13px;opacity:.7;margin-top:18px}
+.progress-line{
+height:12px;
+border-radius:20px;
+background:#eee8f5;
+overflow:hidden;
+margin:12px 0;
+}
+.progress-fill{
+height:100%;
+width:0;
+background:#8b69b8;
+transition:.3s;
+}
+.controls{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:10px;
+margin:15px 0;
+}
+.btn.primary{background:#7654a6;color:white}
+.btn.good{background:#dff3e5;color:#24713d}
+.btn.bad{background:#fde5e5;color:#a33b3b}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.counter{text-align:center;color:#766a83}
+.stats-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:12px;
+}
+.stat{
+background:#f5effb;
+border-radius:15px;
+padding:16px;
+text-align:center;
+}
+.stat strong{display:block;font-size:28px;color:#7654a6}
+.stat span{font-size:14px}
+.word-list{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+margin-top:12px;
+}
+.word-chip{
+background:#f0e9f8;
+color:#614487;
+border-radius:10px;
+padding:7px 11px;
+}
+.exercise h3{color:#7654a6}
+.question{margin:17px 0;padding-bottom:13px;border-bottom:1px solid #eee}
+input[type=text],textarea,select{
+width:100%;
+padding:11px;
+border:1px solid #d8cce6;
+border-radius:10px;
+font:inherit;
+margin-top:7px;
+background:#fff;
+}
+textarea{min-height:75px;resize:vertical}
+.feedback{font-weight:bold;margin-top:8px}
+.correct{color:#278348}
+.incorrect{color:#b94a4a}
+.text-box{
+background:#f7f2fc;
+padding:18px;
+border-radius:15px;
+font-size:19px;
+line-height:2;
+}
+.small{font-size:14px;color:#81768b}
+footer{text-align:center;padding:25px;color:#877b92}
+@media(max-width:600px){
+header h1{font-size:24px}
+.hanzi{font-size:43px}
+nav button{padding:9px 12px;font-size:13px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>我的词汇</h1>
+<p>Интерактивные карточки и практика китайской лексики</p>
+</header>
+
+<nav>
+<button class="active" onclick="showSection('cards',this)">Карточки</button>
+<button onclick="showSection('progress',this)">Мой прогресс</button>
+<button onclick="showSection('translate',this)">Перевод</button>
+<button onclick="showSection('reading',this)">Чтение</button>
+<button onclick="showSection('gaps',this)">Пропуски</button>
+<button onclick="showSection('sentences',this)">Предложения</button>
+</nav>
+
+<main>
+
+<!-- КАРТОЧКИ -->
+<section id="cards" class="section active">
+<div class="card-panel">
+<h2>Карточки со словами</h2>
+<p>Нажми на карточку, чтобы увидеть пиньинь и перевод. После этого отметь, знаешь ли ты слово.</p>
+
+<div class="stats-grid">
+<div class="stat"><strong id="knownCount">0</strong><span>Знаю</span></div>
+<div class="stat"><strong id="unknownCount">0</strong><span>Повторить</span></div>
+<div class="stat"><strong id="remainingCount">83</strong><span>Ещё не отвечено</span></div>
+</div>
+
+<div class="progress-line"><div class="progress-fill" id="progressFill"></div></div>
+<p class="counter" id="progressText">Карточка 1 из 83</p>
+
+<div class="flashcard" id="flashcard" onclick="flipCard()">
+<div class="card-inner">
+<div class="card-face front">
+<div class="hanzi" id="frontWord">美术课</div>
+<div class="card-hint">Нажми, чтобы перевернуть</div>
+</div>
+<div class="card-face back">
+<div class="pinyin" id="backPinyin">měishù kè</div>
+<div class="translation" id="backTranslation">урок изобразительного искусства</div>
+<div class="card-hint">Нажми, чтобы вернуться</div>
+</div>
+</div>
+</div>
+
+<div class="controls">
+<button class="btn" onclick="previousCard()">← Назад</button>
+<button class="btn primary" onclick="flipCard()">Перевернуть</button>
+<button class="btn" onclick="nextCard()">Далее →</button>
+</div>
+
+<div class="controls">
+<button class="btn good" onclick="markWord(true)">✓ Знаю</button>
+<button class="btn bad" onclick="markWord(false)">✗ Не знаю</button>
+</div>
+
+<div class="controls">
+<button class="btn" onclick="shuffleCards()">Перемешать карточки</button>
+<button class="btn" onclick="repeatUnknown()">Повторить незнакомые</button>
+<button class="btn" onclick="resetProgress()">Сбросить прогресс</button>
+</div>
+</div>
+</section>
+
+<!-- ПРОГРЕСС -->
+<section id="progress" class="section">
+<div class="card-panel">
+<h2>Мой прогресс</h2>
+<div class="stats-grid">
+<div class="stat"><strong id="pKnown">0</strong><span>Хорошо знаю</span></div>
+<div class="stat"><strong id="pUnknown">0</strong><span>Нужно повторить</span></div>
+<div class="stat"><strong id="pTotal">83</strong><span>Всего слов</span></div>
+<div class="stat"><strong id="pPercent">0%</strong><span>Освоено</span></div>
+</div>
+
+<h3>Знаю хорошо</h3>
+<div class="word-list" id="knownList">Пока нет отмеченных слов.</div>
+
+<h3>Нужно повторить</h3>
+<div class="word-list" id="unknownList">Пока нет отмеченных слов.</div>
+</div>
+</section>
+
+<!-- ПЕРЕВОД -->
+<section id="translate" class="section">
+<div class="exercise">
+<h2>Упражнение 1. Переведи на китайский</h2>
+<p class="small">Переведи предложения, используя изученную лексику. Запиши ответы самостоятельно.</p>
+
+<div class="question">1. Завтра у меня урок английского языка.<textarea placeholder="Напиши предложение на китайском..."></textarea></div>
+<div class="question">2. После уроков я хочу поиграть в баскетбол.<textarea></textarea></div>
+<div class="question">3. Моя мама сейчас находится в больнице.<textarea></textarea></div>
+<div class="question">4. Книга лежит на столе, а компьютер стоит рядом.<textarea></textarea></div>
+<div class="question">5. В моей комнате есть кровать, диван и книжная полка.<textarea></textarea></div>
+<div class="question">6. Сначала я завтракаю, а потом иду в школу.<textarea></textarea></div>
+<div class="question">7. После школы мы все вместе смотрим фильм.<textarea></textarea></div>
+<div class="question">8. Сегодня я не хочу плавать, я хочу послушать музыку.<textarea></textarea></div>
+<div class="question">9. Мои кроссовки находятся под кроватью.<textarea></textarea></div>
+<div class="question">10. В субботу мы идём в парк фотографировать и рисовать.<textarea></textarea></div>
+<div class="question">11. Он снял куртку и надел футболку.<textarea></textarea></div>
+<div class="question">12. Все мои друзья любят играть в игры и смотреть видео.<textarea></textarea></div>
+</div>
+
+<div class="exercise">
+<h2>Упражнение 2. Переведи на русский</h2>
+<div class="question">1. 我每天早上七点起床。<textarea placeholder="Перевод..."></textarea></div>
+<div class="question">2. 我的书包在椅子旁边。<textarea></textarea></div>
+<div class="question">3. 她先吃早饭，然后去上学。<textarea></textarea></div>
+<div class="question">4. 我弟弟喜欢打羽毛球和踢足球。<textarea></textarea></div>
+<div class="question">5. 银行在医院的左边。<textarea></textarea></div>
+<div class="question">6. 桌子上有电脑、台灯和一本书。<textarea></textarea></div>
+<div class="question">7. 我们下学以后去图书馆。<textarea></textarea></div>
+<div class="question">8. 他不喜欢滑雪，但是喜欢滑冰。<textarea></textarea></div>
+<div class="question">9. 我的牛仔裤在衣柜里。<textarea></textarea></div>
+<div class="question">10. 晚上我和朋友一起看电视。<textarea></textarea></div>
+</div>
+</section>
+
+<!-- ЧТЕНИЕ -->
+<section id="reading" class="section">
+<div class="exercise">
+<h2>Упражнение 3. Прочитай текст</h2>
+<div class="text-box">
+我叫安娜，今年十五岁。我住在一个大城市。我家有三个人：爸爸、妈妈和我。<br>
+我的房间不大，但是很漂亮。房间里有一张床、一张桌子、一把椅子和一个书架。电脑在桌子上，台灯在电脑旁边。我的书包在椅子下面，地毯在床前面。窗户旁边有一盆植物。<br><br>
+我每天早上七点起床。先穿衣服，然后吃早饭。八点我去上学。星期一我有数学课、英语课和体育课。星期二我有汉语课和美术课。<br><br>
+下学以后，我有时候去图书馆，有时候去健身房。我喜欢打篮球、游泳、听音乐和画画。晚上我先吃晚饭，然后看电视或者看视频，十点睡觉。
+</div>
+
+<h3>Ответь на вопросы по тексту</h3>
+<div class="question">1. 安娜今年多大？<input type="text"></div>
+<div class="question">2. 她家有几个人？<input type="text"></div>
+<div class="question">3. 电脑在哪里？<input type="text"></div>
+<div class="question">4. 台灯在哪里？<input type="text"></div>
+<div class="question">5. 书包在哪里？<input type="text"></div>
+<div class="question">6. 安娜几点起床？<input type="text"></div>
+<div class="question">7. 星期一她有什么课？<input type="text"></div>
+<div class="question">8. 下学以后她去哪儿？<input type="text"></div>
+<div class="question">9. 她喜欢做什么？<input type="text"></div>
+<div class="question">10. 她晚上先做什么，然后做什么？<input type="text"></div>
+</div>
+
+<div class="exercise">
+<h2>Упражнение 4. Правда или неправда?</h2>
+<p>Прочитай утверждения и отметь, соответствуют ли они тексту.</p>
+
+<div class="question">1. 安娜家有四个人。
+<select><option value="">Выбери ответ</option><option>对</option><option>不对</option></select>
+</div>
+<div class="question">2. 她的电脑在桌子上。
+<select><option value="">Выбери ответ</option><option>对</option><option>不对</option></select>
+</div>
+<div class="question">3. 她星期一有汉语课。
+<select><option value="">Выбери ответ</option><option>对</option><option>不对</option></select>
+</div>
+<div class="question">4. 她喜欢游泳和画画。
+<select><option value="">Выбери ответ</option><option>对</option><option>不对</option></select>
+</div>
+<div class="question">5. 她晚上九点睡觉。
+<select><option value="">Выбери ответ</option><option>对</option><option>不对</option></select>
+</div>
+</div>
+</section>
+
+<!-- ПРОПУСКИ -->
+<section id="gaps" class="section">
+<div class="exercise">
+<h2>Упражнение 5. Вставь подходящее слово</h2>
+<p>Используй слова из списка. Каждое слово можно использовать один раз.</p>
+<div class="word-list">
+<span class="word-chip">起床</span><span class="word-chip">游泳</span>
+<span class="word-chip">书架</span><span class="word-chip">旁边</span>
+<span class="word-chip">数学课</span><span class="word-chip">吃早饭</span>
+<span class="word-chip">公园</span><span class="word-chip">穿</span>
+<span class="word-chip">电脑</span><span class="word-chip">睡觉</span>
+</div>
+
+<div class="question">1. 我每天早上六点 ________。<input type="text"></div>
+<div class="question">2. 我先 ________，然后去上学。<input type="text"></div>
+<div class="question">3. 今天我有英语课和 ________。<input type="text"></div>
+<div class="question">4. 我的书在 ________ 上。<input type="text"></div>
+<div class="question">5. 台灯在电脑 ________。<input type="text"></div>
+<div class="question">6. 天气很好，我们去 ________ 散步。<input type="text"></div>
+<div class="question">7. 夏天我喜欢 ________。<input type="text"></div>
+<div class="question">8. 天冷了，我要 ________ 外套。<input type="text"></div>
+<div class="question">9. 我晚上十点 ________。<input type="text"></div>
+<div class="question">10. 我的 ________ 在桌子上。<input type="text"></div>
+</div>
+</section>
+
+<!-- СОСТАВЛЕНИЕ ПРЕДЛОЖЕНИЙ -->
+<section id="sentences" class="section">
+<div class="exercise">
+<h2>Упражнение 6. Составь предложения</h2>
+<p>Составь правильные предложения из предложенных слов. Обрати внимание на порядок слов.</p>
+
+<div class="question">
+<b>1.</b> 我 / 每天 / 七点 / 起床
+<input type="text" placeholder="Составь предложение">
+</div>
+<div class="question">
+<b>2.</b> 电脑 / 在 / 桌子 / 上
+<input type="text">
+</div>
+<div class="question">
+<b>3.</b> 我 / 先 / 吃早饭 / 然后 / 上学
+<input type="text">
+</div>
+<div class="question">
+<b>4.</b> 她 / 喜欢 / 听音乐 / 和 / 跳舞
+<input type="text">
+</div>
+<div class="question">
+<b>5.</b> 银行 / 在 / 医院 / 右边
+<input type="text">
+</div>
+<div class="question">
+<b>6.</b> 我们 / 下学 / 以后 / 去 / 健身房
+<input type="text">
+</div>
+<div class="question">
+<b>7.</b> 我的 / 鞋子 / 在 / 床 / 下面
+<input type="text">
+</div>
+<div class="question">
+<b>8.</b> 他 / 不 / 喜欢 / 打网球 / 但是 / 喜欢 / 打篮球
+<input type="text">
+</div>
+</div>
+
+<div class="exercise">
+<h2>Упражнение 7. Опиши свою комнату</h2>
+<p>Используй слова: 房间、床、桌子、椅子、沙发、书架、植物、窗户、电脑、台灯、枕头、被子、地毯.</p>
+<p>Постарайся использовать конструкции:</p>
+<ul>
+<li>……在……上。</li>
+<li>……在……下。</li>
+<li>……在……旁边。</li>
+<li>……在……左边 / 右边。</li>
+<li>……在……前面 / 后面。</li>
+</ul>
+<textarea placeholder="Напиши описание своей комнаты на китайском языке..."></textarea>
+</div>
+
+<div class="exercise">
+<h2>Упражнение 8. Расскажи о своём расписании</h2>
+<p>Напиши небольшой рассказ на китайском языке о своём обычном дне.</p>
+<p>Используй слова и выражения:</p>
+<div class="word-list">
+<span class="word-chip">起床</span>
+<span class="word-chip">吃早饭</span>
+<span class="word-chip">上学</span>
+<span class="word-chip">下学</span>
+<span class="word-chip">数学课</span>
+<span class="word-chip">英语课</span>
+<span class="word-chip">体育课</span>
+<span class="word-chip">吃午饭</span>
+<span class="word-chip">吃晚饭</span>
+<span class="word-chip">看电视</span>
+<span class="word-chip">睡觉</span>
+<span class="word-chip">先……然后……</span>
+</div>
+<textarea placeholder="Напиши рассказ..."></textarea>
+</div>
+</section>
+
+</main>
+
+<footer>Created by @moonlyc ✦</footer>
+
+<script>
+const words = [
+["美术课","měishù kè","урок изобразительного искусства"],
+["历史课","lìshǐ kè","урок истории"],
+["音乐课","yīnyuè kè","урок музыки"],
+["俄语课","éyǔ kè","урок русского языка"],
+["英语课","yīngyǔ kè","урок английского языка"],
+["汉语课","hànyǔ kè","урок китайского языка"],
+["地理课","dìlǐ kè","урок географии"],
+["体育课","tǐyù kè","урок физкультуры"],
+["科学课","kēxué kè","урок естественных наук"],
+["数学课","shùxué kè","урок математики"],
+
+["听音乐","tīng yīnyuè","слушать музыку"],
+["打篮球","dǎ lánqiú","играть в баскетбол"],
+["踢足球","tī zúqiú","играть в футбол"],
+["打排球","dǎ páiqiú","играть в волейбол"],
+["打羽毛球","dǎ yǔmáoqiú","играть в бадминтон"],
+["打网球","dǎ wǎngqiú","играть в теннис"],
+["滑雪","huáxuě","кататься на лыжах"],
+["滑冰","huábīng","кататься на коньках"],
+["游泳","yóuyǒng","плавать"],
+["玩滑板","wán huábǎn","кататься на скейтборде"],
+["跳舞","tiàowǔ","танцевать"],
+["玩游戏","wán yóuxì","играть в игры"],
+["唱歌","chànggē","петь"],
+["看视频","kàn shìpín","смотреть видео"],
+["拍照","pāizhào","фотографировать"],
+["画画","huàhuà","рисовать"],
+
+["医院","yīyuàn","больница"],
+["家","jiā","дом"],
+["健身房","jiànshēnfáng","тренажёрный зал"],
+["饭馆","fànguǎn","ресторан; кафе"],
+["美术馆","měishùguǎn","художественный музей; галерея"],
+["公园","gōngyuán","парк"],
+["图书馆","túshūguǎn","библиотека"],
+["银行","yínháng","банк"],
+["学校","xuéxiào","школа"],
+
+["前","qián","перед; впереди"],
+["里","lǐ","внутри"],
+["外","wài","снаружи"],
+["上","shàng","на; сверху"],
+["下","xià","под; снизу"],
+["旁边","pángbiān","рядом; около"],
+["左边","zuǒbian","слева"],
+["右边","yòubian","справа"],
+["后","hòu","за; позади"],
+["中间","zhōngjiān","посередине; между"],
+
+["房间","fángjiān","комната"],
+["桌子","zhuōzi","стол"],
+["椅子","yǐzi","стул"],
+["地毯","dìtǎn","ковёр"],
+["沙发","shāfā","диван"],
+["床","chuáng","кровать"],
+["书架","shūjià","книжная полка"],
+["植物","zhíwù","растение"],
+["墙","qiáng","стена"],
+["窗户","chuānghu","окно"],
+["被子","bèizi","одеяло"],
+["台灯","táidēng","настольная лампа"],
+["电脑","diànnǎo","компьютер"],
+["枕头","zhěntou","подушка"],
+
+["在","zài","находиться; быть где-либо"],
+["都","dōu","все; оба"],
+["起床","qǐchuáng","вставать с кровати"],
+["看电影","kàn diànyǐng","смотреть фильм"],
+["看电视","kàn diànshì","смотреть телевизор"],
+["吃早饭","chī zǎofàn","завтракать"],
+["吃午饭","chī wǔfàn","обедать"],
+["吃晚饭","chī wǎnfàn","ужинать"],
+["睡觉","shuìjiào","спать; ложиться спать"],
+["先……然后……","xiān……ránhòu……","сначала……потом……"],
+["上学","shàngxué","ходить в школу; идти в школу"],
+["下学","xiàxué","заканчивать занятия; идти из школы"],
+["穿","chuān","надевать; носить (одежду)"],
+["脱","tuō","снимать (одежду)"],
+
+["鞋子","xiézi","обувь; туфли"],
+["牛仔裤","niúzǎikù","джинсы"],
+["短裤","duǎnkù","шорты"],
+["T恤","T xù","футболка"],
+["裙子","qúnzi","юбка"],
+["连衣裙","liányīqún","платье"],
+["裤子","kùzi","брюки; штаны"],
+["外套","wàitào","куртка; верхняя одежда"],
+["包","bāo","сумка"],
+["袜子","wàzi","носки"]
+];
+
+let deck = [...words];
+let current = 0;
+let answers = {};
+
+function showSection(id,btn){
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+if(id==="progress") updateStats();
+}
+
+function flipCard(){
+document.getElementById("flashcard").classList.toggle("flipped");
+}
+
+function renderCard(){
+if(!deck.length)return;
+current=Math.max(0,Math.min(current,deck.length-1));
+const w=deck[current];
+document.getElementById("frontWord").textContent=w[0];
+document.getElementById("backPinyin").textContent=w[1];
+document.getElementById("backTranslation").textContent=w[2];
+document.getElementById("flashcard").classList.remove("flipped");
+document.getElementById("progressText").textContent=
+`Карточка ${current+1} из ${deck.length}`;
+document.getElementById("progressFill").style.width=
+`${((current+1)/deck.length)*100}%`;
+updateStats();
+}
+
+function nextCard(){
+if(current<deck.length-1)current++;
+else current=0;
+renderCard();
+}
+function previousCard(){
+if(current>0)current--;
+else current=deck.length-1;
+renderCard();
+}
+
+function markWord(known){
+const word=deck[current][0];
+answers[word]=known;
+updateStats();
+if(current<deck.length-1)current++;
+else current=0;
+renderCard();
+}
+
+function updateStats(){
+const known=Object.values(answers).filter(v=>v===true).length;
+const unknown=Object.values(answers).filter(v=>v===false).length;
+const remaining=words.length-known-unknown;
+
+document.getElementById("knownCount").textContent=known;
+document.getElementById("unknownCount").textContent=unknown;
+document.getElementById("remainingCount").textContent=remaining;
+
+document.getElementById("pKnown").textContent=known;
+document.getElementById("pUnknown").textContent=unknown;
+document.getElementById("pTotal").textContent=words.length;
+document.getElementById("pPercent").textContent=
+Math.round(known/words.length*100)+"%";
+
+const knownWords=words.filter(w=>answers[w[0]]===true);
+const unknownWords=words.filter(w=>answers[w[0]]===false);
+
+document.getElementById("knownList").innerHTML=
+knownWords.length ? knownWords.map(w=>`<span class="word-chip">${w[0]}</span>`).join("") : "Пока нет отмеченных слов.";
+
+document.getElementById("unknownList").innerHTML=
+unknownWords.length ? unknownWords.map(w=>`<span class="word-chip">${w[0]}</span>`).join("") : "Пока нет отмеченных слов.";
+}
+
+function shuffleCards(){
+deck.sort(()=>Math.random()-.5);
+current=0;
+renderCard();
+}
+
+function repeatUnknown(){
+const unknown=words.filter(w=>answers[w[0]]===false);
+if(!unknown.length){
+alert("Пока нет слов для повторения. Отметь карточки кнопкой «Не знаю».");
+return;
+}
+deck=unknown.sort(()=>Math.random()-.5);
+current=0;
+renderCard();
+document.querySelector('nav button').click();
+}
+
+function resetProgress(){
+if(confirm("Ты уверена, что хочешь сбросить весь прогресс?")){
+answers={};
+deck=[...words].sort(()=>Math.random()-.5);
+current=0;
+renderCard();
+updateStats();
+}
+}
+
+renderCard();
+</script>
+
+</body>
+</html>
